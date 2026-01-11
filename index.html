@@ -1,0 +1,482 @@
+<!DOCTYPE html>
+
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>MindMate - مساعدك الذكي للدراسة</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Roboto', sans-serif;
+    }
+  </style>
+</head>
+<body class="bg-gradient-to-br from-blue-50 to-indigo-100 min-h-screen">
+
+  <!-- API Key Modal -->
+
+  <div id="apiModal" class="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
+    <div class="bg-white rounded-2xl p-8 max-w-md w-full mx-4">
+      <h2 class="text-2xl font-bold text-gray-800 mb-4">🔑 أضف مفتاح API</h2>
+      <p class="text-gray-600 mb-4">للحصول على ردود حقيقية من الذكاء الاصطناعي، أضف مفتاح API:</p>
+
+```
+  <div class="space-y-3 mb-4">
+    <button onclick="showApiInstructions('gemini')" class="w-full p-3 bg-blue-500 text-white rounded-xl hover:bg-blue-600 transition-colors">
+      🌟 Google Gemini (مجاني)
+    </button>
+    <button onclick="showApiInstructions('openai')" class="w-full p-3 bg-green-500 text-white rounded-xl hover:bg-green-600 transition-colors">
+      🤖 OpenAI ChatGPT
+    </button>
+    <button onclick="showApiInstructions('anthropic')" class="w-full p-3 bg-purple-500 text-white rounded-xl hover:bg-purple-600 transition-colors">
+      🧠 Anthropic Claude
+    </button>
+  </div>
+
+  <div id="apiInstructions" class="hidden mb-4 p-4 bg-blue-50 rounded-lg">
+    <h3 class="font-bold mb-2">📝 خطوات الحصول على المفتاح:</h3>
+    <ol id="instructionsList" class="text-sm text-gray-700 space-y-1 list-decimal list-inside">
+    </ol>
+  </div>
+
+  <input type="text" id="apiKeyInput" placeholder="الصق مفتاح API هنا..." class="w-full p-3 border border-gray-300 rounded-xl mb-4 focus:outline-none focus:ring-2 focus:ring-indigo-500">
+  
+  <div class="flex gap-2">
+    <button onclick="saveApiKey()" class="flex-1 p-3 bg-indigo-600 text-white rounded-xl hover:bg-indigo-700 transition-colors">
+      ✅ حفظ
+    </button>
+    <button onclick="skipApiKey()" class="flex-1 p-3 bg-gray-300 text-gray-700 rounded-xl hover:bg-gray-400 transition-colors">
+      تجاوز (وضع تجريبي)
+    </button>
+  </div>
+</div>
+```
+
+  </div>
+
+  <div class="flex min-h-screen">
+    <!-- Sidebar -->
+    <div id="sidebar" class="w-64 bg-white shadow-xl p-4 flex flex-col">
+      <button onclick="addNewChat()" class="w-full p-3 bg-indigo-600 text-white rounded-xl hover:bg-indigo-700 transition-colors flex items-center justify-center gap-2 mb-4">
+        <span>➕</span>
+        <span>محادثة جديدة</span>
+      </button>
+
+```
+  <div id="chatList" class="flex-1 overflow-y-auto space-y-2">
+    <!-- Chats will be added here -->
+  </div>
+
+  <button onclick="showApiModal()" class="mt-4 p-2 text-sm bg-gray-100 text-gray-700 rounded-lg hover:bg-gray-200 transition-colors">
+    🔑 تغيير API Key
+  </button>
+</div>
+
+<!-- Main Content -->
+<div class="flex-1 p-6">
+  <!-- Header -->
+  <div class="text-center mb-8 relative">
+    <div class="flex items-center justify-center gap-3 mb-3">
+      <span class="text-4xl">📚</span>
+      <h1 class="text-4xl font-bold text-gray-800">MindMate</h1>
+      <span id="aiStatus" class="text-sm px-3 py-1 rounded-full bg-gray-200 text-gray-600">🤖 وضع تجريبي</span>
+    </div>
+    <p class="text-gray-600 text-lg">تطبيق ذكاء اصطناعي لمساعدتك في الدراسة والتعلم</p>
+    
+    <!-- Settings Button -->
+    <button onclick="toggleSettings()" class="absolute top-0 right-0 p-2 text-gray-600 hover:bg-gray-100 rounded-full transition-colors">
+      ⚙️
+    </button>
+
+    <!-- Settings Menu -->
+    <div id="settingsMenu" class="hidden absolute top-12 right-0 z-30 bg-white rounded-xl shadow-2xl p-2 w-64">
+      <button onclick="alert('قريباً: اختيار اللغة')" class="w-full p-3 rounded-lg hover:bg-gray-100 flex items-center gap-3 text-right transition-colors">
+        <span>🌐</span>
+        <span class="text-sm font-medium">تغيير اللغة</span>
+      </button>
+      <button onclick="toggleTheme()" class="w-full p-3 rounded-lg hover:bg-gray-100 flex items-center gap-3 text-right transition-colors">
+        <span>🎨</span>
+        <span class="text-sm font-medium">تغيير المظهر</span>
+      </button>
+    </div>
+
+    <!-- Tips Button -->
+    <button onclick="toggleTips()" class="absolute top-0 left-0 p-2 text-amber-600 hover:bg-amber-50 rounded-full transition-colors">
+      ⚠️
+    </button>
+
+    <!-- Tips Menu -->
+    <div id="tipsMenu" class="hidden absolute top-12 left-0 z-30 bg-white rounded-xl shadow-2xl p-4 w-80">
+      <h3 class="font-bold text-gray-800 mb-2 flex items-center gap-2">
+        <span>💡</span>
+        نصائح للاستخدام:
+      </h3>
+      <ul class="text-sm text-gray-600 space-y-1">
+        <li>• أضف مفتاح API للحصول على ردود حقيقية</li>
+        <li>• استخدم Google Gemini - مجاني وقوي</li>
+        <li>• جرب أنواع مختلفة من الأسئلة</li>
+        <li>• الذكاء يتحسن مع كل تحديث</li>
+      </ul>
+    </div>
+  </div>
+
+  <!-- Chat Area -->
+  <div class="bg-white rounded-2xl shadow-xl overflow-hidden max-w-5xl mx-auto">
+    <!-- Messages -->
+    <div id="messagesContainer" class="h-96 overflow-y-auto p-6 space-y-4">
+      <div class="text-center text-gray-400 mt-20">
+        <span class="text-6xl block mb-4">📚</span>
+        <p class="text-lg">مرحباً! أنا MindMate، مساعدك الذكي للدراسة</p>
+        <p class="text-sm mt-2">اسألني أي سؤال دراسي وسأساعدك! 🚀</p>
+      </div>
+    </div>
+
+    <!-- Input Area -->
+    <div class="border-t border-gray-200 p-4 bg-gray-50">
+      <div class="flex gap-3 items-center">
+        <!-- Menu Button -->
+        <button onclick="toggleMenu()" class="p-2 text-indigo-600 hover:bg-indigo-50 rounded-full transition-colors">
+          ☰
+        </button>
+
+        <!-- Features Menu -->
+        <div id="featuresMenu" class="hidden absolute bottom-20 left-4 z-20 bg-white rounded-xl shadow-2xl p-2 w-64">
+          <button onclick="setMode('chat')" class="w-full p-3 rounded-lg hover:bg-indigo-50 flex items-center gap-3 text-right">
+            <span>💬</span>
+            <div>
+              <div class="font-semibold text-sm">محادثة ذكية</div>
+              <div class="text-xs text-gray-500">اسأل أي سؤال دراسي</div>
+            </div>
+          </button>
+          <button onclick="setMode('summary')" class="w-full p-3 rounded-lg hover:bg-indigo-50 flex items-center gap-3 text-right">
+            <span>📄</span>
+            <div>
+              <div class="font-semibold text-sm">تلخيص النصوص</div>
+              <div class="text-xs text-gray-500">لخص الدروس بسهولة</div>
+            </div>
+          </button>
+          <button onclick="setMode('quiz')" class="w-full p-3 rounded-lg hover:bg-indigo-50 flex items-center gap-3 text-right">
+            <span>💡</span>
+            <div>
+              <div class="font-semibold text-sm">توليد أسئلة</div>
+              <div class="text-xs text-gray-500">اختبر معلوماتك</div>
+            </div>
+          </button>
+          <button onclick="setMode('explain')" class="w-full p-3 rounded-lg hover:bg-indigo-50 flex items-center gap-3 text-right">
+            <span>📚</span>
+            <div>
+              <div class="font-semibold text-sm">شرح المفاهيم</div>
+              <div class="text-xs text-gray-500">افهم المواضيع الصعبة</div>
+            </div>
+          </button>
+        </div>
+        
+        <input type="text" id="messageInput" placeholder="اسأل أي سؤال دراسي..." class="flex-1 px-4 py-3 rounded-xl border border-gray-300 focus:outline-none focus:ring-2 focus:ring-indigo-500" onkeypress="if(event.key === 'Enter') sendMessage()" />
+        
+        <button onclick="sendMessage()" class="px-6 py-3 bg-indigo-600 text-white rounded-xl hover:bg-indigo-700 transition-colors flex items-center gap-2">
+          <span>✉️</span>
+          <span>إرسال</span>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Warning -->
+  <div class="mt-4 text-center">
+    <p class="text-sm text-amber-600 flex items-center justify-center gap-2">
+      <span>⚠️</span>
+      <span>MindMate ممكن يخطئ</span>
+    </p>
+  </div>
+</div>
+```
+
+  </div>
+
+  <script>
+    // State management
+    let currentMode = 'chat';
+    let currentChatId = 1;
+    let chats = [{ id: 1, title: 'محادثة جديدة', messages: [] }];
+    let apiKey = null;
+    let apiProvider = null;
+
+    // Initialize
+    window.onload = function() {
+      renderChats();
+      loadApiKey();
+    };
+
+    // API Key management
+    function loadApiKey() {
+      const saved = localStorage.getItem('mindmate_api');
+      if (saved) {
+        const data = JSON.parse(saved);
+        apiKey = data.key;
+        apiProvider = data.provider;
+        document.getElementById('apiModal').classList.add('hidden');
+        updateAiStatus(true);
+      }
+    }
+
+    function showApiModal() {
+      document.getElementById('apiModal').classList.remove('hidden');
+    }
+
+    function showApiInstructions(provider) {
+      const instructions = {
+        gemini: [
+          'روح: https://makersuite.google.com/app/apikey',
+          'سجل دخول بحساب Google',
+          'اضغط "Create API Key"',
+          'انسخ المفتاح والصقه فوق'
+        ],
+        openai: [
+          'روح: https://platform.openai.com/api-keys',
+          'سجل دخول أو أنشئ حساب',
+          'اضغط "Create new secret key"',
+          'انسخ المفتاح والصقه فوق'
+        ],
+        anthropic: [
+          'روح: https://console.anthropic.com',
+          'سجل دخول أو أنشئ حساب',
+          'اذهب لـ API Keys',
+          'انسخ المفتاح والصقه فوق'
+        ]
+      };
+
+      const list = document.getElementById('instructionsList');
+      list.innerHTML = instructions[provider].map(i => `<li>${i}</li>`).join('');
+      document.getElementById('apiInstructions').classList.remove('hidden');
+      apiProvider = provider;
+    }
+
+    function saveApiKey() {
+      const key = document.getElementById('apiKeyInput').value.trim();
+      if (!key) {
+        alert('الرجاء إدخال مفتاح API');
+        return;
+      }
+
+      apiKey = key;
+      localStorage.setItem('mindmate_api', JSON.stringify({ key, provider: apiProvider }));
+      document.getElementById('apiModal').classList.add('hidden');
+      updateAiStatus(true);
+      alert('✅ تم حفظ المفتاح! الآن يمكنك الحصول على ردود حقيقية');
+    }
+
+    function skipApiKey() {
+      document.getElementById('apiModal').classList.add('hidden');
+      updateAiStatus(false);
+    }
+
+    function updateAiStatus(hasApi) {
+      const status = document.getElementById('aiStatus');
+      if (hasApi) {
+        status.textContent = '🤖 متصل بالذكاء الاصطناعي';
+        status.className = 'text-sm px-3 py-1 rounded-full bg-green-100 text-green-700';
+      } else {
+        status.textContent = '🤖 وضع تجريبي';
+        status.className = 'text-sm px-3 py-1 rounded-full bg-gray-200 text-gray-600';
+      }
+    }
+
+    // Toggle functions
+    function toggleSettings() {
+      document.getElementById('settingsMenu').classList.toggle('hidden');
+    }
+
+    function toggleTips() {
+      document.getElementById('tipsMenu').classList.toggle('hidden');
+    }
+
+    function toggleMenu() {
+      document.getElementById('featuresMenu').classList.toggle('hidden');
+    }
+
+    function toggleTheme() {
+      document.body.classList.toggle('bg-gray-900');
+      alert('تم تغيير المظهر!');
+    }
+
+    // Chat functions
+    function addNewChat() {
+      const newId = Math.max(...chats.map(c => c.id)) + 1;
+      chats.push({ id: newId, title: `محادثة ${newId}`, messages: [] });
+      currentChatId = newId;
+      renderChats();
+      renderMessages();
+    }
+
+    function switchChat(id) {
+      currentChatId = id;
+      renderMessages();
+    }
+
+    function deleteChat(id) {
+      if (chats.length === 1) {
+        alert('لا يمكن حذف آخر محادثة');
+        return;
+      }
+      chats = chats.filter(c => c.id !== id);
+      if (currentChatId === id) {
+        currentChatId = chats[0].id;
+      }
+      renderChats();
+      renderMessages();
+    }
+
+    function renderChats() {
+      const chatList = document.getElementById('chatList');
+      chatList.innerHTML = chats.map(chat => `
+        <div class="p-3 rounded-lg cursor-pointer transition-all flex items-center justify-between group ${currentChatId === chat.id ? 'bg-indigo-100 border-2 border-indigo-600' : 'bg-gray-50 hover:bg-gray-100'}" onclick="switchChat(${chat.id})">
+          <span class="text-sm font-medium truncate flex-1">${chat.title}</span>
+          ${chats.length > 1 ? `
+            <button onclick="event.stopPropagation(); deleteChat(${chat.id})" class="opacity-0 group-hover:opacity-100 transition-opacity text-red-500 hover:text-red-700">
+              🗑️
+            </button>
+          ` : ''}
+        </div>
+      `).join('');
+    }
+
+    function renderMessages() {
+      const container = document.getElementById('messagesContainer');
+      const currentChat = chats.find(c => c.id === currentChatId);
+      
+      if (!currentChat || currentChat.messages.length === 0) {
+        container.innerHTML = `
+          <div class="text-center text-gray-400 mt-20">
+            <span class="text-6xl block mb-4">📚</span>
+            <p class="text-lg">مرحباً! أنا MindMate، مساعدك الذكي للدراسة</p>
+            <p class="text-sm mt-2">اسألني أي سؤال دراسي وسأساعدك! 🚀</p>
+          </div>
+        `;
+        return;
+      }
+      
+      container.innerHTML = currentChat.messages.map(msg => `
+        <div class="flex ${msg.role === 'user' ? 'justify-end' : 'justify-start'}">
+          <div class="max-w-3xl px-5 py-3 rounded-2xl ${msg.role === 'user' ? 'bg-indigo-600 text-white' : 'bg-gray-100 text-gray-800'}">
+            <p style="white-space: pre-wrap; line-height: 1.6">${escapeHtml(msg.content)}</p>
+          </div>
+        </div>
+      `).join('');
+      
+      container.scrollTop = container.scrollHeight;
+    }
+
+    function escapeHtml(text) {
+      const map = {
+        '&': '&amp;',
+        '<': '&lt;',
+        '>': '&gt;',
+        '"': '&quot;',
+        "'": '&#039;'
+      };
+      return text.replace(/[&<>"']/g, m => map[m]);
+    }
+
+    function setMode(mode) {
+      currentMode = mode;
+      document.getElementById('featuresMenu').classList.add('hidden');
+      
+      const placeholders = {
+        chat: 'اسأل أي سؤال دراسي...',
+        summary: 'الصق النص الذي تريد تلخيصه هنا...',
+        quiz: 'اكتب الموضوع لتوليد أسئلة عنه...',
+        explain: 'اكتب المفهوم أو الموضوع الذي تريد شرحه...'
+      };
+      
+      document.getElementById('messageInput').placeholder = placeholders[mode];
+    }
+
+    async function sendMessage() {
+      const input = document.getElementById('messageInput');
+      const message = input.value.trim();
+      
+      if (!message) return;
+      
+      const currentChat = chats.find(c => c.id === currentChatId);
+      currentChat.messages.push({ role: 'user', content: message });
+      
+      if (currentChat.messages.filter(m => m.role === 'user').length === 1) {
+        currentChat.title = message.substring(0, 30) + (message.length > 30 ? '...' : '');
+        renderChats();
+      }
+      
+      input.value = '';
+      renderMessages();
+      
+      const container = document.getElementById('messagesContainer');
+      container.innerHTML += `
+        <div class="flex justify-start">
+          <div class="bg-gray-100 px-5 py-3 rounded-2xl">
+            <span class="animate-pulse">⏳ جاري الكتابة...</span>
+          </div>
+        </div>
+      `;
+      container.scrollTop = container.scrollHeight;
+      
+      let response = '';
+      
+      if (apiKey && apiProvider) {
+        try {
+          response = await getAIResponse(message);
+        } catch (error) {
+          response = '❌ عذراً، حدث خطأ في الاتصال بالذكاء الاصطناعي. تأكد من صحة مفتاح API أو جرب لاحقاً.';
+        }
+      } else {
+        response = getDemoResponse(message);
+      }
+      
+      currentChat.messages.push({ role: 'assistant', content: response });
+      renderMessages();
+    }
+
+    async function getAIResponse(message) {
+      const systemPrompts = {
+        chat: 'أنت مساعد دراسي ذكي. ساعد الطالب بإجابات واضحة ومفيدة.',
+        summary: 'أنت متخصص في تلخيص النصوص. قدم ملخصاً واضحاً ومنظماً.',
+        quiz: 'أنت متخصص في إنشاء أسئلة اختبارية. قم بتوليد أسئلة متنوعة مع الإجابات.',
+        explain: 'أنت معلم ماهر. اشرح المفاهيم بطريقة بسيطة مع أمثلة عملية.'
+      };
+
+      if (apiProvider === 'gemini') {
+        const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-pro:generateContent?key=${apiKey}`;
+        const res = await fetch(url, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            contents: [{
+              parts: [{ text: systemPrompts[currentMode] + '\n\n' + message }]
+            }]
+          })
+        });
+        
+        const data = await res.json();
+        if (data.candidates && data.candidates[0]) {
+          return data.candidates[0].content.parts[0].text;
+        }
+        throw new Error('Invalid response');
+      }
+      
+      // For other providers, return demo for now
+      return getDemoResponse(message);
+    }
+
+    function getDemoResponse(message) {
+      const responses = {
+        chat: `🤖 شكراً على سؤالك!\n\n"${message}"\n\nللحصول على إجابة حقيقية من الذكاء الاصطناعي:\n• اضغط على زر "🔑 تغيير API Key" في الأسفل\n• استخدم Google Gemini (مجاني)\n• احصل على مفتاح API وأضفه\n\nحالياً أنا في الوضع التجريبي. أضف API للحصول على ردود ذكية حقيقية! 🚀`,
+        summary: `📝 تلخيص:\n\n[للحصول على تلخيص حقيقي، أضف API Key]\n\nالنقاط الرئيسية من النص:\n• نقطة 1: معلومات مهمة\n• نقطة 2: تفاصيل أساسية\n• نقطة 3: استنتاجات\n\n💡 أضف API للحصول على تلخيص ذكي حقيقي!`,
+        quiz: `❓ أسئلة اختبارية:\n\n1️⃣ سؤال اختيار من متعدد:\nأ) خيار 1\nب) خيار 2 ✅\nج) خيار 3\n\n2️⃣ صح أم خطأ:\n...\n\n[أضف API للحصول على أسئلة ذكية ومخصصة]`,
+        explain: `📚 شرح المفهوم:\n\n"${message}"\n\n[للحصول على شرح مفصل، أضف API Key]\n\nباختصار:\n• التعريف الأساسي\n• مثال توضيحي\n• التطبيق العملي\n\n💡 أضف API للحصول على شرح ذكي ومفصل!`
+      };
+      
+      return responses[currentMode];
+    }
+  </script>
+
+</body>
+</html>
